@@ -6,7 +6,7 @@ struct CastButton: UIViewRepresentable {
     func makeUIView(context: Context) -> AVRoutePickerView {
         let picker = AVRoutePickerView()
         picker.prioritizesVideoDevices = true  // lists TVs first
-        picker.tintColor = .systemBlue
+        picker.tintColor = UIColor(Theme.accent)
         picker.activeTintColor = .systemGreen
         return picker
     }

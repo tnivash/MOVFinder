@@ -8,17 +8,34 @@
 
 /* Begin PBXBuildFile section */
 		071AD347BE9A77B796432144 /* Candidate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AB62FBD1FE05965FF8977EB /* Candidate.swift */; };
+		0887AC6E30058044E3DC5D4F /* DLNADiscovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A8E8FC6B2180EF3E3BBB7E5 /* DLNADiscovery.swift */; };
+		167E02B5D58D251337BD1561 /* SearchSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3DEE50B0ACE76A4F1F3714C /* SearchSettings.swift */; };
+		1A674B626912263E05EE0182 /* LocalNetwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = D45FE7C876FD8C1B4436DDCF /* LocalNetwork.swift */; };
 		1CE7D01C48768A2E4E0F83E2 /* sniffer.js in Resources */ = {isa = PBXBuildFile; fileRef = D2914155B3BEBFA4623C1526 /* sniffer.js */; };
 		1FA30DDBE2204F20AC6EF108 /* VideoFinderApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0737339CAC04DD09A836527D /* VideoFinderApp.swift */; };
+		2074B30E9B82BC669929CCD4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F979451A05AFF1416ADA0B52 /* Assets.xcassets */; };
+		25AF01601C93CFA783C35E83 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83018F6A6ED3193FC235093B /* Theme.swift */; };
 		2DCB4D6353D24BA01C51D304 /* Browser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3266B838FFC6D3F88F00FA97 /* Browser.swift */; };
 		2EF2D05EBA6D24525CF4E120 /* VideoLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 824DF498E9BF43B722F4999E /* VideoLink.swift */; };
 		441209F6A2F107968EB92968 /* Browser+Search.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07DB84F6A71069B759EB7875 /* Browser+Search.swift */; };
+		4CB5C0A47364CAD5A982098C /* XML.swift in Sources */ = {isa = PBXBuildFile; fileRef = 550ECDC8B6D3F38255FB3D4C /* XML.swift */; };
+		4EFD988981FD7A1765B9F385 /* DeviceDescription.swift in Sources */ = {isa = PBXBuildFile; fileRef = 562340F43583A4393E00251E /* DeviceDescription.swift */; };
 		640351C09A62AE7F43B567A8 /* AdBlocker.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDEC90F8846CAF910C618D5C /* AdBlocker.swift */; };
+		70964D9A7C186E0BF50465FC /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CE0FC88C1AF82C5F3E35309 /* Models.swift */; };
+		7D220468A142FEB6D2819B74 /* Relay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2018DBC9FBBB5EA28B4D107 /* Relay.swift */; };
+		8E31ED985D8B7F35403E0482 /* CastMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA83D7A69B40C11667072719 /* CastMessage.swift */; };
 		8FB287E2DCC073E5A86F2B89 /* CastButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84ADE7BA23661A6AD52274FE /* CastButton.swift */; };
 		9BF4BDC2A276D7E441A82A8F /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEC47199043EA1564F9ECD9E /* ContentView.swift */; };
+		AADFA1E8C42C73A19A055CC1 /* TVController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15CB34D723A9437338C46493 /* TVController.swift */; };
+		B0CE96F41E7364459F5B43F5 /* SSDP.swift in Sources */ = {isa = PBXBuildFile; fileRef = 891AABD52923C12EF98C48FF /* SSDP.swift */; };
 		BAEA0632AEF770936BD5D4EB /* VideoFinderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD870BABAD032AD0F85CED01 /* VideoFinderTests.swift */; };
+		C36BED1265E5251414CA2811 /* Subtitles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E34619C9742C038DDAEFB85 /* Subtitles.swift */; };
 		C53BED290D6EBBE35AD46270 /* LinkMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0300685A3C22998D27BB50D /* LinkMatcher.swift */; };
+		D2EEB606CE0F60FD0943A193 /* DLNASession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80F2E1FA862F5484670DEC69 /* DLNASession.swift */; };
 		D35F6A8F3A9D910A472AA02F /* Bookmarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CAA386C2251F7070727EDF5 /* Bookmarks.swift */; };
+		EC80ADE6158C18DAFD369B26 /* ChromecastSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1468741E6ED85D181E6228A7 /* ChromecastSession.swift */; };
+		F616E5B15BF36AB221B93524 /* ChromecastBrowser.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5B64028F5A7E27572587256 /* ChromecastBrowser.swift */; };
+		F8DEF1619DE442814660225D /* TVViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88EE202B82646DB1E4EB4C83 /* TVViews.swift */; };
 		FE2C4B83ECA33CDE00CD7487 /* VideoListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58C1515DAD02D0127EC19D35 /* VideoListView.swift */; };
 /* End PBXBuildFile section */
 
@@ -36,21 +53,56 @@
 		0737339CAC04DD09A836527D /* VideoFinderApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoFinderApp.swift; sourceTree = "<group>"; };
 		07DB84F6A71069B759EB7875 /* Browser+Search.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Browser+Search.swift"; sourceTree = "<group>"; };
 		0ADCE538B6467D5E91481A23 /* VideoFinderTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = VideoFinderTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		1468741E6ED85D181E6228A7 /* ChromecastSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChromecastSession.swift; sourceTree = "<group>"; };
+		15CB34D723A9437338C46493 /* TVController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVController.swift; sourceTree = "<group>"; };
 		2CAA386C2251F7070727EDF5 /* Bookmarks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bookmarks.swift; sourceTree = "<group>"; };
+		2E34619C9742C038DDAEFB85 /* Subtitles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Subtitles.swift; sourceTree = "<group>"; };
 		3266B838FFC6D3F88F00FA97 /* Browser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Browser.swift; sourceTree = "<group>"; };
+		4CE0FC88C1AF82C5F3E35309 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		550ECDC8B6D3F38255FB3D4C /* XML.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XML.swift; sourceTree = "<group>"; };
+		562340F43583A4393E00251E /* DeviceDescription.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceDescription.swift; sourceTree = "<group>"; };
 		58C1515DAD02D0127EC19D35 /* VideoListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoListView.swift; sourceTree = "<group>"; };
 		7AB62FBD1FE05965FF8977EB /* Candidate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Candidate.swift; sourceTree = "<group>"; };
+		80F2E1FA862F5484670DEC69 /* DLNASession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DLNASession.swift; sourceTree = "<group>"; };
 		824DF498E9BF43B722F4999E /* VideoLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoLink.swift; sourceTree = "<group>"; };
+		83018F6A6ED3193FC235093B /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		84ADE7BA23661A6AD52274FE /* CastButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastButton.swift; sourceTree = "<group>"; };
+		88EE202B82646DB1E4EB4C83 /* TVViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVViews.swift; sourceTree = "<group>"; };
+		891AABD52923C12EF98C48FF /* SSDP.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSDP.swift; sourceTree = "<group>"; };
+		8A8E8FC6B2180EF3E3BBB7E5 /* DLNADiscovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DLNADiscovery.swift; sourceTree = "<group>"; };
+		A2018DBC9FBBB5EA28B4D107 /* Relay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Relay.swift; sourceTree = "<group>"; };
+		A3DEE50B0ACE76A4F1F3714C /* SearchSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchSettings.swift; sourceTree = "<group>"; };
+		AA83D7A69B40C11667072719 /* CastMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastMessage.swift; sourceTree = "<group>"; };
 		AD870BABAD032AD0F85CED01 /* VideoFinderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoFinderTests.swift; sourceTree = "<group>"; };
 		AEC47199043EA1564F9ECD9E /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		B0300685A3C22998D27BB50D /* LinkMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkMatcher.swift; sourceTree = "<group>"; };
 		D2914155B3BEBFA4623C1526 /* sniffer.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = sniffer.js; sourceTree = "<group>"; };
+		D45FE7C876FD8C1B4436DDCF /* LocalNetwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalNetwork.swift; sourceTree = "<group>"; };
 		DD0F34B6D646A03EE11D2956 /* VideoFinder.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = VideoFinder.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E5B64028F5A7E27572587256 /* ChromecastBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChromecastBrowser.swift; sourceTree = "<group>"; };
 		EDEC90F8846CAF910C618D5C /* AdBlocker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdBlocker.swift; sourceTree = "<group>"; };
+		F979451A05AFF1416ADA0B52 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
+		0E1F64AEC2476455B4B52FF3 /* Casting */ = {
+			isa = PBXGroup;
+			children = (
+				AA83D7A69B40C11667072719 /* CastMessage.swift */,
+				E5B64028F5A7E27572587256 /* ChromecastBrowser.swift */,
+				1468741E6ED85D181E6228A7 /* ChromecastSession.swift */,
+				562340F43583A4393E00251E /* DeviceDescription.swift */,
+				8A8E8FC6B2180EF3E3BBB7E5 /* DLNADiscovery.swift */,
+				80F2E1FA862F5484670DEC69 /* DLNASession.swift */,
+				D45FE7C876FD8C1B4436DDCF /* LocalNetwork.swift */,
+				4CE0FC88C1AF82C5F3E35309 /* Models.swift */,
+				891AABD52923C12EF98C48FF /* SSDP.swift */,
+				2E34619C9742C038DDAEFB85 /* Subtitles.swift */,
+				550ECDC8B6D3F38255FB3D4C /* XML.swift */,
+			);
+			path = Casting;
+			sourceTree = "<group>";
+		};
 		1516C99700E0FC3D87F7DEE3 /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -71,6 +123,7 @@
 		4C913E45A09318B0FD4A1CDF /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				F979451A05AFF1416ADA0B52 /* Assets.xcassets */,
 				D2914155B3BEBFA4623C1526 /* sniffer.js */,
 			);
 			path = Resources;
@@ -87,9 +140,15 @@
 				84ADE7BA23661A6AD52274FE /* CastButton.swift */,
 				AEC47199043EA1564F9ECD9E /* ContentView.swift */,
 				B0300685A3C22998D27BB50D /* LinkMatcher.swift */,
+				A2018DBC9FBBB5EA28B4D107 /* Relay.swift */,
+				A3DEE50B0ACE76A4F1F3714C /* SearchSettings.swift */,
+				83018F6A6ED3193FC235093B /* Theme.swift */,
+				15CB34D723A9437338C46493 /* TVController.swift */,
+				88EE202B82646DB1E4EB4C83 /* TVViews.swift */,
 				0737339CAC04DD09A836527D /* VideoFinderApp.swift */,
 				824DF498E9BF43B722F4999E /* VideoLink.swift */,
 				58C1515DAD02D0127EC19D35 /* VideoListView.swift */,
+				0E1F64AEC2476455B4B52FF3 /* Casting */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -187,6 +246,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2074B30E9B82BC669929CCD4 /* Assets.xcassets in Resources */,
 				1CE7D01C48768A2E4E0F83E2 /* sniffer.js in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -212,11 +272,27 @@
 				2DCB4D6353D24BA01C51D304 /* Browser.swift in Sources */,
 				071AD347BE9A77B796432144 /* Candidate.swift in Sources */,
 				8FB287E2DCC073E5A86F2B89 /* CastButton.swift in Sources */,
+				8E31ED985D8B7F35403E0482 /* CastMessage.swift in Sources */,
+				F616E5B15BF36AB221B93524 /* ChromecastBrowser.swift in Sources */,
+				EC80ADE6158C18DAFD369B26 /* ChromecastSession.swift in Sources */,
 				9BF4BDC2A276D7E441A82A8F /* ContentView.swift in Sources */,
+				0887AC6E30058044E3DC5D4F /* DLNADiscovery.swift in Sources */,
+				D2EEB606CE0F60FD0943A193 /* DLNASession.swift in Sources */,
+				4EFD988981FD7A1765B9F385 /* DeviceDescription.swift in Sources */,
 				C53BED290D6EBBE35AD46270 /* LinkMatcher.swift in Sources */,
+				1A674B626912263E05EE0182 /* LocalNetwork.swift in Sources */,
+				70964D9A7C186E0BF50465FC /* Models.swift in Sources */,
+				7D220468A142FEB6D2819B74 /* Relay.swift in Sources */,
+				B0CE96F41E7364459F5B43F5 /* SSDP.swift in Sources */,
+				167E02B5D58D251337BD1561 /* SearchSettings.swift in Sources */,
+				C36BED1265E5251414CA2811 /* Subtitles.swift in Sources */,
+				AADFA1E8C42C73A19A055CC1 /* TVController.swift in Sources */,
+				F8DEF1619DE442814660225D /* TVViews.swift in Sources */,
+				25AF01601C93CFA783C35E83 /* Theme.swift in Sources */,
 				1FA30DDBE2204F20AC6EF108 /* VideoFinderApp.swift in Sources */,
 				2EF2D05EBA6D24525CF4E120 /* VideoLink.swift in Sources */,
 				FE2C4B83ECA33CDE00CD7487 /* VideoListView.swift in Sources */,
+				4CB5C0A47364CAD5A982098C /* XML.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -235,6 +311,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -310,7 +387,7 @@
 		2B78BA2403883638AF8CDC60 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -344,6 +421,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -409,7 +487,7 @@
 		A64C65D775896BF598B53775 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (

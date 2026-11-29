@@ -8,12 +8,16 @@ settings:
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: 56MTMAGBKK
     CODE_SIGN_STYLE: Automatic
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     TARGETED_DEVICE_FAMILY: "1,2"
 targets:
   VideoFinder:
     type: application
     platform: iOS
     sources: [Sources, Resources]
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
     info:
       path: Info.plist
       properties:
@@ -22,12 +26,14 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIBackgroundModes: [audio]
+        NSLocalNetworkUsageDescription: MOVFinder finds TVs on your Wi-Fi and sends them the video you choose.
+        NSBonjourServices: [_googlecast._tcp]
         CFBundleURLTypes:
           - CFBundleURLName: com.local.VideoFinder
             CFBundleURLSchemes: [videofinder]
         NSAppTransportSecurity:
-          NSAllowsArbitraryLoadsInWebContent: true
-          NSAllowsArbitraryLoadsForMedia: true
+          # Video sites and TVs often use plain HTTP.
+          NSAllowsArbitraryLoads: true
   VideoFinderTests:
     type: bundle.unit-test
     platform: iOS

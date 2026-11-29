@@ -3,10 +3,14 @@ import SwiftUI
 struct ContentView: View {
     @StateObject private var browser = Browser()
     @StateObject private var bookmarks = BookmarkStore()
+    @StateObject private var tv = TVController()
+    @StateObject private var settings = SearchSettings()
+    @State private var showSettings = false
     @State private var showVideos = false
     @State private var showBookmarks = false
-    private enum Field { case video, website }
-    @FocusState private var typing: Field?
+    @State private var showTVs = false
+    @State private var copiedLink: String?
+    @FocusState private var typing: Bool
 
     var body: some View {
         ZStack {
@@ -14,7 +18,8 @@ struct ContentView: View {
             WebView(webView: browser.webView)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
-            Group {
+            ZStack {
+                CinemaBackground()
                 switch browser.phase {
                 case .idle: start
                 case .finding: finding
@@ -22,24 +27,41 @@ struct ContentView: View {
                 case .failed: failed
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(.systemBackground))
         }
+        .tint(Theme.accent)
+        .preferredColorScheme(.dark)
         .fullScreenCover(isPresented: Binding(
             get: { browser.playing != nil },
             set: { if !$0 { browser.playing = nil } })
         ) {
             if let video = browser.playing {
-                PlayerView(video: video, browser: browser, bookmarks: bookmarks) {
+                PlayerView(video: video, browser: browser, bookmarks: bookmarks, tv: tv) {
                     browser.playbackFailed(video)
                 }
+                .tint(Theme.accent)
+                .preferredColorScheme(.dark)
             }
         }
         .sheet(isPresented: $showVideos) {
-            VideoListView(browser: browser, bookmarks: bookmarks)
+            VideoListView(browser: browser, bookmarks: bookmarks, tv: tv)
+        }
+        .sheet(isPresented: $showSettings) {
+            SearchSettingsView(settings: settings)
         }
         .sheet(isPresented: $showBookmarks) {
             BookmarkListView(bookmarks: bookmarks) { browser.play($0) }
+        }
+        .sheet(isPresented: $showTVs) {
+            TVListView(tv: tv)
+        }
+        // A TV picked outside the player starts the movie that was just found.
+        .onChange(of: tv.selected?.id) { _, device in
+            guard device != nil, browser.playing == nil, !showVideos, browser.phase == .ready,
+                  let video = browser.lastPlayed else { return }
+            Task {
+                await tv.send(id: video.id, title: browser.source?.name ?? video.fileName,
+                              sources: await browser.castSources(for: video))
+            }
         }
         // videofinder://open?video=name&url=https://... for Shortcuts.
         .onOpenURL { url in
@@ -47,11 +69,19 @@ struct ContentView: View {
             func value(_ name: String) -> String { items.first { $0.name == name }?.value ?? "" }
             showVideos = false
             showBookmarks = false
+            showSettings = false
+            showTVs = false
             open(value("url"), video: value("video"))
         }
         #if DEBUG
         .task {
             let defaults = UserDefaults.standard
+            if defaults.bool(forKey: "showSettings") { showSettings = true }
+            // The simulated Chromecast from Scripts/e2e.sh.
+            if defaults.bool(forKey: "demoTV") {
+                tv.select(CastDevice(id: "demo", name: "Living Room TV",
+                                     connection: .chromecast(.hostPort(host: "127.0.0.1", port: 18009))))
+            }
             open(defaults.string(forKey: "startURL") ?? "", video: defaults.string(forKey: "startVideo") ?? "")
         }
         #endif
@@ -65,119 +95,182 @@ struct ContentView: View {
     }
 
     private func find() {
-        typing = nil
+        typing = false
+        browser.searchSites = settings.activeSites
+        browser.searchesWholeWeb = settings.searchesWholeWeb
         browser.go()
     }
 
-    private var nothingTyped: Bool {
-        (browser.wanted + browser.address).trimmingCharacters(in: .whitespaces).isEmpty
+    /// A search typed on the start screen.
+    private func search() {
+        browser.address = ""
+        find()
     }
+
+    private var nothingTyped: Bool {
+        browser.wanted.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    // MARK: Start
 
     private var start: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Image(systemName: "play.circle.fill")
-                .font(.system(size: 72))
-                .foregroundStyle(.tint)
-                .frame(maxWidth: .infinity)
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Video name").font(.headline)
-                TextField("What do you want to watch?", text: $browser.wanted)
-                    .textFieldStyle(.roundedBorder)
-                    .autocorrectionDisabled()
-                    .focused($typing, equals: .video)
-                    .submitLabel(.go)
-                    .onSubmit { find() }
-            }
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Website (optional)").font(.headline)
+        ScrollView {
+            VStack(spacing: 24) {
                 HStack {
-                    TextField("example.com", text: $browser.address)
-                        .textFieldStyle(.roundedBorder)
-                        .keyboardType(.URL)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .focused($typing, equals: .website)
-                        .submitLabel(.go)
-                        .onSubmit { find() }
-                    PasteButton(payloadType: String.self) { strings in
-                        guard let first = strings.first else { return }
-                        Task { @MainActor in browser.address = first }
-                    }
-                    .labelStyle(.iconOnly)
+                    Label("MOVFinder", systemImage: "film.stack.fill")
+                        .font(.headline)
+                        .foregroundStyle(Theme.accent)
+                    Spacer()
+                    Button("Search settings", systemImage: "gearshape.fill") { showSettings = true }
+                        .labelStyle(.iconOnly)
+                        .font(.title3)
+                        .foregroundStyle(.white.opacity(0.7))
                 }
-            }
 
-            Button { find() } label: {
-                Label("Find and play", systemImage: "play.fill").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.extraLarge)
-            .disabled(nothingTyped)
+                Text("What movie do you want to watch?")
+                    .font(.system(.largeTitle, design: .rounded, weight: .heavy))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 36)
 
-            Button { showBookmarks = true } label: {
-                Label("Bookmarks", systemImage: "bookmark").frame(maxWidth: .infinity)
+                HStack(spacing: 12) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    TextField("Movie name", text: $browser.wanted)
+                        .font(.title3)
+                        .autocorrectionDisabled()
+                        .focused($typing)
+                        .submitLabel(.search)
+                        .onSubmit { search() }
+                    if !browser.wanted.isEmpty {
+                        Button("Clear", systemImage: "xmark.circle.fill") { browser.wanted = "" }
+                            .labelStyle(.iconOnly)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.horizontal, 20)
+                .frame(minHeight: 60)
+                .background(.white.opacity(0.1), in: Capsule())
+                .overlay(Capsule().strokeBorder(.white.opacity(typing ? 0.35 : 0.12)))
+
+                Button { search() } label: { Label("Watch now", systemImage: "play.fill") }
+                    .buttonStyle(BigButtonStyle())
+                    .disabled(nothingTyped)
+
+                HStack(spacing: 12) {
+                    TileButton(title: "Saved", icon: "bookmark.fill") { showBookmarks = true }
+                    TileButton(title: "Websites", icon: "globe") { showSettings = true }
+                    TileButton(title: tv.selected?.name ?? "Cast to TV",
+                               icon: tv.selected == nil ? "tv" : "tv.fill") { showTVs = true }
+                }
+
+                Text(settings.summary).font(.footnote).foregroundStyle(.secondary)
+
+                TVRemoteView(tv: tv)
+                saved
             }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 12)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
         }
-        .padding(32)
-        .frame(maxWidth: 500)
+        .scrollDismissesKeyboard(.interactively)
     }
 
+    /// One tap replays a saved movie.
+    @ViewBuilder private var saved: some View {
+        if !bookmarks.items.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Saved movies").font(.headline)
+                ForEach(bookmarks.items.prefix(4)) { bookmark in
+                    Button { browser.play(bookmark) } label: {
+                        HStack(spacing: 14) {
+                            Image(systemName: "play.circle.fill").font(.title).foregroundStyle(Theme.accent)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(bookmark.name).font(.body.weight(.semibold)).lineLimit(1)
+                                Text(bookmark.page.host ?? "").font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                        }
+                        .padding(14)
+                        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    // MARK: Searching and results
+
     private var finding: some View {
-        VStack(spacing: 20) {
-            ProgressView().controlSize(.large)
-            Text(browser.status).font(.headline).multilineTextAlignment(.center)
-            Button("Cancel") { browser.home() }.buttonStyle(.bordered)
+        VStack(spacing: 24) {
+            ProgressView().controlSize(.extraLarge).tint(Theme.accent)
+            if !nothingTyped {
+                Text(browser.wanted)
+                    .font(.system(.title, design: .rounded, weight: .bold))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+            }
+            Text(browser.status).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Button("Cancel") { browser.home() }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
         }
         .padding(32)
     }
 
     private var failed: some View {
         VStack(spacing: 20) {
-            Image(systemName: "magnifyingglass").font(.system(size: 56)).foregroundStyle(.secondary)
-            Text(browser.status).font(.headline).multilineTextAlignment(.center)
-            Button("Try again") { find() }.buttonStyle(.borderedProminent)
+            Image(systemName: "popcorn").font(.system(size: 64)).foregroundStyle(Theme.accent)
+            Text(browser.status).font(.title3.weight(.semibold)).multilineTextAlignment(.center)
+            Button { find() } label: { Label("Try again", systemImage: "arrow.clockwise") }
+                .buttonStyle(BigButtonStyle())
             // Keeps what was typed, so it can be changed.
             Button("Change search") { browser.phase = .idle }
+            Button("Search settings") { showSettings = true }
         }
-        .controlSize(.large)
         .padding(32)
+        .frame(maxWidth: 500)
     }
 
     private var ready: some View {
-        VStack(spacing: 16) {
-            if let video = browser.lastPlayed {
-                Button { browser.play(video) } label: {
-                    Label("Play again", systemImage: "play.fill").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                if let source = browser.source {
-                    Button { bookmarks.toggle(source) } label: {
-                        Label(bookmarks.contains(source.page) ? "Bookmarked" : "Bookmark",
-                              systemImage: bookmarks.contains(source.page) ? "bookmark.fill" : "bookmark")
-                            .frame(maxWidth: .infinity)
+        ScrollView {
+            VStack(spacing: 20) {
+                if let video = browser.lastPlayed {
+                    Image(systemName: "film.fill")
+                        .font(.system(size: 56))
+                        .foregroundStyle(Theme.gradient)
+                        .padding(.top, 48)
+                    Text(browser.source?.name ?? video.fileName)
+                        .font(.system(.title, design: .rounded, weight: .bold))
+                        .multilineTextAlignment(.center)
+                        .lineLimit(3)
+                    Button { browser.play(video) } label: { Label("Play again", systemImage: "play.fill") }
+                        .buttonStyle(BigButtonStyle())
+                    HStack(spacing: 12) {
+                        if let source = browser.source {
+                            let isSaved = bookmarks.contains(source.page)
+                            TileButton(title: isSaved ? "Saved" : "Save",
+                                       icon: isSaved ? "bookmark.fill" : "bookmark") { bookmarks.toggle(source) }
+                        }
+                        TileButton(title: "Cast", icon: tv.selected == nil ? "tv" : "tv.fill") { showTVs = true }
+                        TileButton(title: "Videos (\(browser.playableVideos.count))",
+                                   icon: "square.stack.fill") { showVideos = true }
+                        TileButton(title: copiedLink == video.id ? "Copied" : "Copy link",
+                                   icon: copiedLink == video.id ? "checkmark" : "link") {
+                            UIPasteboard.general.string = video.url.absoluteString
+                            copiedLink = video.id
+                        }
                     }
-                    .buttonStyle(.bordered)
+                    TVRemoteView(tv: tv)
                 }
-                Button { UIPasteboard.general.string = video.url.absoluteString } label: {
-                    Label("Copy direct link", systemImage: "doc.on.doc").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                Text(video.url.absoluteString)
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
-                    .lineLimit(4)
-                    .textSelection(.enabled)
-                Button("All links (\(browser.videos.count))") { showVideos = true }
-                    .font(.footnote)
+                Button("Search another movie", systemImage: "magnifyingglass") { browser.home() }
+                    .padding(.top, 12)
             }
-            Button("New video") { browser.home() }
-                .padding(.top, 24)
+            .padding(24)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
         }
-        .controlSize(.large)
-        .padding(32)
     }
 }

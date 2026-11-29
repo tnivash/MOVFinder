@@ -17,6 +17,13 @@ struct VideoLink: Identifiable, Equatable {
 
     var id: String { url.absoluteString }
 
+    /// What a TV needs to play this link.
+    func mediaItem(title: String?, isLive: Bool = false) -> MediaItem {
+        MediaItem(url: url, title: title ?? fileName,
+                  mimeType: kind == .hls ? "application/x-mpegURL" : MediaType.info(for: url)?.mimeType,
+                  isLive: isLive)
+    }
+
     var fileName: String {
         let name = url.lastPathComponent
         return name.isEmpty || name == "/" ? (url.host ?? "video") : name

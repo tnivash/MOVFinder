@@ -25,14 +25,25 @@ final class Browser: NSObject, ObservableObject {
     /// Where the current video came from, ready to be bookmarked.
     @Published private(set) var source: Bookmark?
 
+    /// The user's websites, searched when no website is typed.
+    var searchSites: [URL] = []
+    var searchesWholeWeb = true
+
     let webView: WKWebView
     var pageLoaded = false
     var pageError: String?
     private var rulesTask: Task<Void, Never>?
     private var searchTask: Task<Void, Never>?
     private var probes: [String: Task<Void, Never>] = [:]
-    private var candidates: [String: Candidate] = [:]
-    private var failed: Set<String> = []
+    @Published private var candidates: [String: Candidate] = [:]
+    @Published private var failed: Set<String> = []
+    /// Links whose test has ended, playable or not.
+    private var probed: Set<String> = []
+
+    /// The videos that really play, best quality first.
+    var playableVideos: [Candidate] {
+        Candidate.worthShowing(candidates.values.filter { !failed.contains($0.id) })
+    }
     private var savedName: Bookmark?
 
     /// Seconds to wait for a video on one page before trying the next.
@@ -81,7 +92,13 @@ final class Browser: NSObject, ObservableObject {
     /// One call does everything: search, find, play.
     func go() {
         var name = wanted.trimmingCharacters(in: .whitespacesAndNewlines)
-        let typed = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        var typed = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        // A full link typed in place of a movie name is opened as a website.
+        let lower = name.lowercased()
+        if typed.isEmpty && ["http://", "https://", "www."].contains(where: lower.hasPrefix) {
+            typed = name
+            name = ""
+        }
         let site = Self.website(from: typed)
         // Words in the website box are part of the name.
         if site == nil && !typed.isEmpty { name = "\(name) \(typed)".trimmingCharacters(in: .whitespaces) }
@@ -95,6 +112,7 @@ final class Browser: NSObject, ObservableObject {
 
         if let site, let direct = VideoLink.make(from: site.absoluteString, hint: "link") {
             add(direct)
+            probeNewVideos()
             source = Bookmark(name: name.isEmpty ? direct.fileName : name, page: site)
             play(direct)
             return
@@ -107,35 +125,74 @@ final class Browser: NSObject, ObservableObject {
             await webView.setAllMediaPlaybackSuspended(false)
             guard !Task.isCancelled else { return }
 
-            let pages: [URL]
             if name.isEmpty {
-                pages = site.map { [$0] } ?? []
+                if let site, await playFirst(of: [site], named: name) { return }
             } else if let site {
-                pages = await findPages(for: name, on: site)
+                let pages = await findPages(for: name, on: site)
+                if await playFirst(of: pages, named: name) { return }
             } else {
-                pages = await searchWeb(for: name)
-            }
-
-            for (index, page) in pages.enumerated() {
-                guard !Task.isCancelled else { return }
-                status = pages.count > 1 ? "Checking result \(index + 1) of \(pages.count)…" : "Getting the video…"
-                forgetVideos()
-                startLoading(page)
-                if let found = await waitForVideo() {
-                    let title = [name, webView.title ?? "", page.host ?? ""].first { !$0.isEmpty }
-                    source = savedName?.page == page
-                        ? savedName : Bookmark(name: title ?? found.link.fileName, page: page)
-                    play(found.link)
-                    return
+                // The user's websites first, one at a time, then the rest of the web if allowed.
+                for mine in searchSites {
+                    guard !Task.isCancelled else { return }
+                    let pages = await findPages(for: name, on: mine)
+                    if await playFirst(of: pages, named: name) { return }
+                }
+                if searchesWholeWeb && !Task.isCancelled {
+                    let pages = await searchWeb(for: name)
+                    if await playFirst(of: pages, named: name) { return }
                 }
             }
             guard !Task.isCancelled else { return }
-            status = pageError ?? (name.isEmpty
-                ? "No playable video on that page."
-                : "Could not find a playable video for “\(name)”.")
+            if name.isEmpty {
+                status = pageError ?? "No playable video on that page."
+            } else if site == nil && searchSites.isEmpty && !searchesWholeWeb {
+                status = "No websites are switched on. Add one in Search settings."
+            } else {
+                status = "Could not find a playable video for “\(name)”."
+                    + (site == nil && !searchesWholeWeb ? " Only your websites were searched." : "")
+            }
             phase = .failed
             webView.loadHTMLString("", baseURL: nil)
         }
+    }
+
+    /// Opens each page in turn and plays the first HD video. A low quality one is
+    /// kept while two more pages are checked for something sharper.
+    private func playFirst(of pages: [URL], named name: String) async -> Bool {
+        var spare: (video: Candidate, source: Bookmark, videos: [VideoLink], all: [String: Candidate])?
+        var checkedSinceSpare = 0
+        for (index, page) in pages.enumerated() {
+            guard !Task.isCancelled else { return false }
+            if spare != nil {
+                checkedSinceSpare += 1
+                if checkedSinceSpare > 2 { break }
+                status = "Looking for better quality…"
+            } else {
+                status = pages.count > 1 ? "Checking result \(index + 1) of \(pages.count)…" : "Getting the video…"
+            }
+            forgetVideos()
+            startLoading(page)
+            guard let found = await waitForVideo() else { continue }
+
+            let title = [name, webView.title ?? "", page.host ?? ""].first { !$0.isEmpty }
+            let origin = savedName?.page == page
+                ? savedName! : Bookmark(name: title ?? found.link.fileName, page: page)
+            if !found.isLowQuality {
+                source = origin
+                play(found.link)
+                return true
+            }
+            if found.height > (spare?.video.height ?? 0) {
+                spare = (found, origin, videos, candidates)
+            }
+        }
+        guard let spare, !Task.isCancelled else { return false }
+        forgetVideos()
+        videos = spare.videos
+        candidates = spare.all
+        source = spare.source
+        play(spare.video.link)
+        return true
     }
 
     func home() {
@@ -188,6 +245,7 @@ final class Browser: NSObject, ObservableObject {
         probes.values.forEach { $0.cancel() }
         probes = [:]
         candidates = [:]
+        probed = []
         videos = []
     }
 
@@ -213,7 +271,10 @@ final class Browser: NSObject, ObservableObject {
                 let found = firstFound ?? Date()
                 firstFound = found
                 // A long video is the real one. A short one may be an ad, so wait for more.
-                if Date().timeIntervalSince(found) >= (best.isLong ? 2 : 8) { return best }
+                // Links still being tested may be sharper, so give them a little longer.
+                let waited = Date().timeIntervalSince(found)
+                let testing = probes.count > probed.count
+                if waited >= (best.isLong ? 2 : 8) && (!testing || waited >= 8) { return best }
             } else if pageError != nil || Date().timeIntervalSince(start) >= patience {
                 return nil
             }
@@ -222,12 +283,15 @@ final class Browser: NSObject, ObservableObject {
     }
 
     private func probeNewVideos() {
-        for link in videos where link.kind.isPlayable && probes[link.id] == nil {
+        // The likeliest links come first; twenty tests per page are plenty.
+        for link in videos where link.kind.isPlayable && probes[link.id] == nil && probes.count < 20 {
             probes[link.id] = Task { [weak self] in
                 guard let self else { return }
                 let options = await self.assetOptions(for: link)
                 let result = await Candidate.probe(link, options: options)
-                if !Task.isCancelled { self.candidates[link.id] = result }
+                guard !Task.isCancelled else { return }
+                self.candidates[link.id] = result
+                self.probed.insert(link.id)
             }
         }
     }
@@ -245,6 +309,18 @@ final class Browser: NSObject, ObservableObject {
             options["AVURLAssetHTTPHeaderFieldsKey"] = ["Referer": referer.absoluteString]
         }
         return options
+    }
+
+    /// The copies of this video a TV could try, with what their website expects.
+    func castSources(for link: VideoLink) async -> [CastSource] {
+        let agent = try? await webView.evaluateJavaScript("navigator.userAgent") as? String
+        let cookies = await webView.configuration.websiteDataStore.httpCookieStore.allCookies()
+        let found = Array(candidates.values.filter { !failed.contains($0.id) })
+        return CastSource.ordered(link, among: found).map { copy in
+            CastSource(link: copy,
+                       access: SiteAccess(referer: copy.referer, userAgent: agent, cookies: cookies),
+                       isLive: candidates[copy.id]?.duration == .infinity)
+        }
     }
 
     func add(_ link: VideoLink) {
