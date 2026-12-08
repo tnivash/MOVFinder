@@ -1,0 +1,10 @@
+<resources>
+    <!-- AppCompat with an opaque primary colour: the Cast button and its dialog require it. -->
+    <style name="Theme.MovFinder" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorPrimary">#FF5C66</item>
+        <item name="colorAccent">#FF5C66</item>
+        <item name="android:windowBackground">@color/background</item>
+    </style>
+
+    <color name="background">#0A0A12</color>
+</resources>
