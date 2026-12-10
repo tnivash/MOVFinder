@@ -5,6 +5,8 @@ struct ContentView: View {
     @StateObject private var bookmarks = BookmarkStore()
     @StateObject private var tv = TVController()
     @StateObject private var settings = SearchSettings()
+    @StateObject private var posters = PosterStore()
+    @StateObject private var downloader = Downloader()
     @State private var showSettings = false
     @State private var showVideos = false
     @State private var showBookmarks = false
@@ -98,6 +100,7 @@ struct ContentView: View {
         typing = false
         browser.searchSites = settings.activeSites
         browser.searchesWholeWeb = settings.searchesWholeWeb
+        downloader.reset()
         browser.go()
     }
 
@@ -165,6 +168,8 @@ struct ContentView: View {
 
                 Text(settings.summary).font(.footnote).foregroundStyle(.secondary)
 
+                suggestions
+
                 TVRemoteView(tv: tv)
                 saved
             }
@@ -174,6 +179,28 @@ struct ContentView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
+    }
+
+    /// New Tamil movies with posters; one tap searches for it.
+    @ViewBuilder private var suggestions: some View {
+        let names = TamilSuggestions.matching(browser.wanted)
+        if !names.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("New Tamil movies").font(.headline)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(alignment: .top, spacing: 12) {
+                        ForEach(names, id: \.self) { name in
+                            Button {
+                                browser.wanted = name + " tamil"
+                                search()
+                            } label: { PosterCard(name: name, store: posters) }
+                                .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     /// One tap replays a saved movie.
@@ -263,6 +290,7 @@ struct ContentView: View {
                             copiedLink = video.id
                         }
                     }
+                    DownloadButton(downloader: downloader) { downloader.start(video, from: browser) }
                     TVRemoteView(tv: tv)
                 }
                 Button("Search another movie", systemImage: "magnifyingglass") { browser.home() }

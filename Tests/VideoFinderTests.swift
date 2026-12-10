@@ -4,6 +4,73 @@ import XCTest
 
 @MainActor
 final class VideoFinderTests: XCTestCase {
+    func testLanguageWordsDoNotCountAgainstTitle() {
+        XCTAssertNotNil(LinkMatcher.score("Coolie (2025) HD", wanted: "Coolie tamil"))
+        XCTAssertNil(LinkMatcher.score("Jailer", wanted: "Coolie tamil"))
+    }
+
+    func testSpellingVariantsAndTyposMatch() {
+        XCTAssertNotNil(LinkMatcher.score("Vazhai (2024) Tamil", wanted: "Vaazhai"))
+        XCTAssertNotNil(LinkMatcher.score("Kubera full movie", wanted: "Kuberaa"))
+        XCTAssertNotNil(LinkMatcher.score("Maharaja 2024", wanted: "Maharaaja"))
+        XCTAssertNotNil(LinkMatcher.score("Thug Life", wanted: "thug lyf life", minimum: 0.34))
+        XCTAssertNil(LinkMatcher.score("Jailer", wanted: "Coolie"))
+    }
+
+    func testYouTubeAndTrailersAreNeverPlayed() {
+        XCTAssertNil(VideoLink.make(from: "https://rr1.googlevideo.com/videoplayback.mp4", hint: "player"))
+        XCTAssertNil(VideoLink.make(from: "https://www.youtube.com/watch?v=1", hint: "player"))
+        XCTAssertNil(VideoLink.make(from: "https://cdn.example/coolie-trailer.mp4", hint: "player"))
+        XCTAssertNotNil(VideoLink.make(from: "https://cdn.example/coolie.mp4", hint: "player"))
+    }
+
+    func testSuggestionsFilterAsYouType() {
+        XCTAssertEqual(TamilSuggestions.matching(""), TamilSuggestions.all)
+        XCTAssertEqual(TamilSuggestions.matching("coo"), ["Coolie"])
+        XCTAssertTrue(TamilSuggestions.matching("Coolie").isEmpty)
+        XCTAssertTrue(TamilSuggestions.matching("zzzz").isEmpty)
+    }
+
+    func testDownloadSavesAFileAndRefusesPlaylists() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let movie = folder.appendingPathComponent("a.mp4")
+        try Data(repeating: 7, count: 3_000_000).write(to: movie)
+        let playlist = folder.appendingPathComponent("b.mp4")
+        try Data("#EXTM3U\n#EXTINF:5,\nx.ts\n".utf8).write(to: playlist)
+        let tiny = folder.appendingPathComponent("c.mp4")
+        try Data(repeating: 1, count: 1000).write(to: tiny)
+
+        func run(_ file: URL, title: String) async -> Downloader.State {
+            let downloader = Downloader()
+            downloader.start(VideoLink(url: file, kind: .mp4, fromPlayer: true), title: title, access: SiteAccess())
+            for _ in 0..<100 where downloader.isBusy { try? await Task.sleep(nanoseconds: 100_000_000) }
+            return downloader.state
+        }
+        let title = "Test movie \(UUID().uuidString.prefix(6)) /: bad"
+        guard case .done(let name) = await run(movie, title: title) else { return XCTFail("not saved") }
+        XCTAssertTrue(name.hasPrefix("Test movie") && name.hasSuffix(".mp4") && !name.contains("/"))
+        let documents = try FileManager.default.url(for: .documentDirectory, in: .userDomainMask,
+                                                    appropriateFor: nil, create: false)
+        let saved = documents.appendingPathComponent(name)
+        XCTAssertEqual(try Data(contentsOf: saved).count, 3_000_000)
+        try? FileManager.default.removeItem(at: saved)
+
+        guard case .failed(let message) = await run(playlist, title: "Playlist") else { return XCTFail("saved a playlist") }
+        XCTAssertTrue(message.contains("stream"))
+        guard case .failed(let small) = await run(tiny, title: "Tiny") else { return XCTFail("tiny not flagged") }
+        XCTAssertTrue(small.contains("short clip"))
+        try? FileManager.default.removeItem(at: documents.appendingPathComponent("Tiny.mp4"))
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    func testDownloadFileEndingIsAVideoType() {
+        func ext(_ s: String) -> String { Downloader.fileExtension(for: VideoLink(url: URL(string: s)!, kind: .other, fromPlayer: true)) }
+        XCTAssertEqual(ext("https://a.com/x.MKV"), "mkv")
+        XCTAssertEqual(ext("https://a.com/get.php"), "mp4")
+        XCTAssertEqual(ext("https://a.com/stream"), "mp4")
+    }
+
     func testClassification() {
         XCTAssertEqual(VideoLink.make(from: "https://a.com/v.mp4?t=1", hint: "link")?.kind, .mp4)
         XCTAssertEqual(VideoLink.make(from: "https://a.com/master.m3u8", hint: "link")?.kind, .hls)
@@ -171,7 +238,7 @@ final class VideoFinderTests: XCTestCase {
         browser.webView.frame = window.bounds
         window.isHidden = false
 
-        let pages = await browser.searchWeb(for: "big buck bunny")
+        let pages = await PageFinder(rules: nil).searchWeb(for: "big buck bunny")
         print("LIVE results:", pages)
         XCTAssertFalse(pages.isEmpty)
 

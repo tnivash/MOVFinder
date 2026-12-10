@@ -1,27 +1,49 @@
 import WebKit
 
-/// Finding the pages that probably hold the video the user named.
-extension Browser {
+/// A hidden web page of its own that looks for the pages holding a video. Several run at once,
+/// one for each website and one for the web search, so the search is as fast as the slowest one.
+@MainActor
+final class PageFinder: NSObject, WKNavigationDelegate, WKUIDelegate {
+    let webView: WKWebView
+    private var pageLoaded = false
+    /// Shows what is happening; left empty when many finders run together.
+    var report: (String) -> Void = { _ in }
+
+    init(rules: WKContentRuleList?) {
+        let config = WKWebViewConfiguration()
+        // Searching never needs sound or video, only the page's links.
+        config.mediaTypesRequiringUserActionForPlayback = .all
+        config.preferences.javaScriptCanOpenWindowsAutomatically = false
+        config.websiteDataStore = .nonPersistent()
+        if let rules { config.userContentController.add(rules) }
+        webView = WKWebView(frame: .zero, configuration: config)
+        super.init()
+        webView.navigationDelegate = self
+        webView.uiDelegate = self
+    }
+
+    // MARK: Finding
+
     /// On one website: the page itself, then its search box, then a web search limited to it.
     func findPages(for wanted: String, on start: URL) async -> [URL] {
-        status = "Opening the website…"
+        report("Opening the website…")
         await load(start)
         // The site may have redirected, for example to another domain name.
         let site = webView.url ?? start
         // The address given may already be the video's own page.
         let own = LinkMatcher.matches(webView.title ?? "", wanted: wanted) ? [site] : []
 
-        status = "Looking for “\(wanted)”…"
+        report("Looking for “\(wanted)”…")
         var found = await results(for: wanted, site: site)
 
         if found.isEmpty && own.isEmpty, await submitSiteSearch(wanted) {
-            status = "Searching the website…"
+            report("Searching the website…")
             found = await results(for: wanted, site: site)
         }
         let host = site.host ?? ""
         if found.isEmpty && own.isEmpty && host.contains(where: \.isLetter) {
-            status = "Searching the web…"
-            await load(searchAddress("site:\(host) \(wanted)"))
+            report("Searching the web…")
+            await load(Self.searchAddress("site:\(host) \(wanted)"))
             found = await results(for: wanted, site: site)
         }
         return own + found.prefix(3)
@@ -29,12 +51,12 @@ extension Browser {
 
     /// Without a website: the best web search results.
     func searchWeb(for wanted: String) async -> [URL] {
-        status = "Searching the web…"
-        await load(searchAddress("\(wanted) video"))
+        report("Searching the web…")
+        await load(Self.searchAddress("\(wanted) video -site:youtube.com -site:youtu.be"))
         return Array(await results(for: wanted, site: nil).prefix(6))
     }
 
-    private func searchAddress(_ query: String) -> URL {
+    private static func searchAddress(_ query: String) -> URL {
         var search = URLComponents(string: "https://html.duckduckgo.com/html/")!
         search.queryItems = [URLQueryItem(name: "q", value: query)]
         return search.url!
@@ -43,7 +65,8 @@ extension Browser {
     /// Loads a page and waits (at most 10 seconds) for it to finish.
     private func load(_ url: URL) async {
         guard !Task.isCancelled else { return }
-        startLoading(url)
+        pageLoaded = false
+        webView.load(URLRequest(url: url))
         await waitForPage()
     }
 
@@ -93,4 +116,27 @@ extension Browser {
         await waitForPage()
         return true
     }
+
+    // MARK: Navigation
+
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+        guard let url = action.request.url, let scheme = url.scheme?.lowercased(),
+              ["http", "https", "about", "blob", "data"].contains(scheme), !AdBlocker.isAd(url) else { return .cancel }
+        // A finished page jumping to another site is an ad redirect.
+        if action.targetFrame?.isMainFrame == true && pageLoaded && action.navigationType == .other
+            && scheme.hasPrefix("http") && url.host != webView.url?.host {
+            return .cancel
+        }
+        return .allow
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { pageLoaded = true }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        let code = (error as NSError).code
+        if code != NSURLErrorCancelled && code != 102 { pageLoaded = true }
+    }
+
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? { nil }
 }

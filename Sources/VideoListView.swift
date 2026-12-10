@@ -77,8 +77,49 @@ struct PlayerView: View {
     @State private var failure: String?
     @State private var copied = false
     @State private var showTVs = false
+    @StateObject private var downloader = Downloader()
     /// The video the phone's player holds, to hand its position to the TV.
     @State private var loaded: String?
+
+    /// Download in the top bar: an arrow, then a progress ring, then a tick.
+    @ViewBuilder private var downloadButton: some View {
+        switch downloader.state {
+        case .downloading(let fraction):
+            Button { downloader.cancel() } label: {
+                ZStack {
+                    Circle().stroke(.white.opacity(0.25), lineWidth: 3)
+                    Circle().trim(from: 0, to: max(fraction, 0.03))
+                        .stroke(Theme.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    Image(systemName: "stop.fill").font(.system(size: 8))
+                }
+                .frame(width: 24, height: 24)
+            }
+            .accessibilityLabel("Cancel download")
+        case .done:
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                .accessibilityLabel("Downloaded")
+        default:
+            Button { downloader.start(video, from: browser) } label: {
+                Image(systemName: "arrow.down.circle")
+            }
+            .accessibilityLabel("Download")
+        }
+    }
+
+    @ViewBuilder private var downloadStatus: some View {
+        switch downloader.state {
+        case .downloading(let fraction):
+            Text("Downloading \(Int(fraction * 100))%").font(.footnote).foregroundStyle(.secondary)
+        case .done(let name):
+            Text("Saved “\(name)” in Files › On My iPhone › MOVFinder")
+                .font(.footnote).foregroundStyle(.green).multilineTextAlignment(.center).padding(.horizontal)
+        case .failed(let message):
+            Text(message).font(.footnote).foregroundStyle(.red).multilineTextAlignment(.center).padding(.horizontal)
+        case .idle:
+            EmptyView()
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -101,6 +142,8 @@ struct PlayerView: View {
                     .accessibilityLabel(bookmarks.contains(source.page) ? "Remove bookmark" : "Bookmark")
                     .padding(.trailing, 8)
                 }
+                downloadButton
+                    .padding(.trailing, 8)
                 Button(copied ? "Copied" : "Copy link", systemImage: copied ? "checkmark" : "link") {
                     UIPasteboard.general.string = video.url.absoluteString
                     copied = true
@@ -111,6 +154,7 @@ struct PlayerView: View {
             }
             .font(.title3)
             .padding()
+            downloadStatus
             if tv.selected != nil {
                 ScrollView { TVRemoteView(tv: tv).padding() }
             } else if let failure {

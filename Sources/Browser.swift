@@ -33,6 +33,7 @@ final class Browser: NSObject, ObservableObject {
     var pageLoaded = false
     var pageError: String?
     private var rulesTask: Task<Void, Never>?
+    private var ruleList: WKContentRuleList?
     private var searchTask: Task<Void, Never>?
     private var probes: [String: Task<Void, Never>] = [:]
     @Published private var candidates: [String: Candidate] = [:]
@@ -73,6 +74,7 @@ final class Browser: NSObject, ObservableObject {
         rulesTask = Task { [weak self] in
             // If the rules cannot be built, the host check on navigation still applies.
             if let list = try? await AdBlocker.compile() {
+                self?.ruleList = list
                 self?.webView.configuration.userContentController.add(list)
             }
         }
@@ -128,19 +130,12 @@ final class Browser: NSObject, ObservableObject {
             if name.isEmpty {
                 if let site, await playFirst(of: [site], named: name) { return }
             } else if let site {
-                let pages = await findPages(for: name, on: site)
+                let finder = PageFinder(rules: ruleList)
+                finder.report = { [weak self] in self?.status = $0 }
+                let pages = await finder.findPages(for: name, on: site)
                 if await playFirst(of: pages, named: name) { return }
-            } else {
-                // The user's websites first, one at a time, then the rest of the web if allowed.
-                for mine in searchSites {
-                    guard !Task.isCancelled else { return }
-                    let pages = await findPages(for: name, on: mine)
-                    if await playFirst(of: pages, named: name) { return }
-                }
-                if searchesWholeWeb && !Task.isCancelled {
-                    let pages = await searchWeb(for: name)
-                    if await playFirst(of: pages, named: name) { return }
-                }
+            } else if await searchEverywhere(for: name) {
+                return
             }
             guard !Task.isCancelled else { return }
             if name.isEmpty {
@@ -154,6 +149,22 @@ final class Browser: NSObject, ObservableObject {
             phase = .failed
             webView.loadHTMLString("", baseURL: nil)
         }
+    }
+
+    /// The user's websites first, one at a time, then the rest of the web if allowed.
+    private func searchEverywhere(for name: String) async -> Bool {
+        for site in searchSites {
+            guard !Task.isCancelled else { return false }
+            let finder = PageFinder(rules: ruleList)
+            finder.report = { [weak self] in self?.status = $0 }
+            if await playFirst(of: await finder.findPages(for: name, on: site), named: name) { return true }
+        }
+        if searchesWholeWeb && !Task.isCancelled {
+            let finder = PageFinder(rules: ruleList)
+            finder.report = { [weak self] in self?.status = $0 }
+            if await playFirst(of: await finder.searchWeb(for: name), named: name) { return true }
+        }
+        return false
     }
 
     /// Opens each page in turn and plays the first HD video. A low quality one is

@@ -47,7 +47,8 @@ struct VideoLink: Identifiable, Equatable {
     static func make(from string: String, hint: String) -> VideoLink? {
         guard let url = URL(string: string),
               let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
-              !AdBlocker.isAd(url) else { return nil }
+              !AdBlocker.isAd(url), !LinkMatcher.isVideoSharingSite(url),
+              !LinkMatcher.isTrailer(url) else { return nil }
 
         let kind: Kind
         switch url.pathExtension.lowercased() {
